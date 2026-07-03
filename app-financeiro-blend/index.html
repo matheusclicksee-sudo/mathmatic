@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de Gastos</title>
+<meta name="description" content="Controle financeiro pessoal, simples e offline.">
+<meta name="theme-color" content="#0B0E14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-app.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Painel de Gastos">
+<style>
+  html, body { margin: 0; padding: 0; background: #0B0E14; min-height: 100vh; }
+</style>
+</head>
+<body>
+<style>
+  #pf-root, #pf-root * { forced-color-adjust: none; }
+  #pf-root {
+    position: relative;
+    color-scheme: dark;
+    --bg: #0B0E14;
+    --surface: #151B26;
+    --surface-2: #1E2634;
+    --surface-3: #262F40;
+    --border: #2B3444;
+    --text: #F7F8FA;
+    --text-dim: #ACB4C2;
+    --text-faint: #707A8C;
+    --good: #34DDBF;
+    --good-bg: rgba(52,221,191,0.14);
+    --warn: #FFB020;
+    --warn-bg: rgba(255,176,32,0.14);
+    --bad: #FF5A64;
+    --bad-bg: rgba(255,90,100,0.14);
+    --accent: #7C8AFF;
+    --accent-bg: rgba(124,138,255,0.16);
+    --font-display: 'Segoe UI', system-ui, sans-serif;
+    --font-body: 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    border-radius: 0;
+    padding: 24px;
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  #pf-root * { box-sizing: border-box; }
+  #pf-root h1, #pf-root h2, #pf-root h3 { font-family: var(--font-display); margin: 0; letter-spacing: -0.01em; color: var(--text); }
+  #pf-root .mono { font-family: var(--font-mono); }
+  #pf-root button { font-family: var(--font-body); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #pf-root button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #pf-root button:disabled { cursor: wait; opacity: .58; }
+  #pf-root ::selection { background: var(--accent); color: #05070C; }
+
+  /* ---------- Top bar ---------- */
+  .pf-topbar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; flex-wrap: wrap; gap: 14px; }
+  .pf-wordmark { font-size: 12px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.14em; margin-bottom: 4px; font-weight: 600; }
+  .pf-title { font-size: 24px; font-weight: 700; }
+  .pf-topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pf-month-nav { display: flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
+  .pf-month-nav button { background: transparent; border: none; color: var(--text-dim); font-size: 18px; width: 36px; height: 36px; border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+  .pf-month-nav button:active { background: var(--surface-3); color: var(--text); }
+  .pf-month-label { font-family: var(--font-mono); font-size: 13px; min-width: 118px; text-align: center; text-transform: capitalize; color: var(--text); font-weight: 500; }
+  .pf-icon-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-dim); border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+  .pf-icon-btn:active { color: var(--text); border-color: var(--text-faint); }
+
+  /* ---------- Summary strip ---------- */
+  .pf-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .pf-summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .pf-summary-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin-bottom: 8px; font-weight: 600; }
+  .pf-summary-value { font-family: var(--font-mono); font-size: 20px; font-weight: 600; color: var(--text); }
+  .pf-summary-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+  .pf-summary-value.good { color: var(--good); }
+  .pf-summary-value.bad { color: var(--bad); }
+  .pf-summary-value.warn { color: var(--warn); }
+
+  /* ---------- Category grid ---------- */
+  .pf-section-head { display: flex; justify-content: space-between; align-items: center; margin: 26px 0 12px; }
+  .pf-section-head h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 700; }
+  .pf-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .pf-cat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+  .pf-cat-card.over { border-color: rgba(255,90,100,0.45); }
+  .pf-cat-name { font-weight: 600; font-size: 14px; margin-bottom: 3px; color: var(--text); padding-right: 24px; }
+  .pf-cat-nums { font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); margin-bottom: 10px; }
+  .pf-cat-nums b { color: var(--text); font-weight: 600; }
+  .pf-bar-track { position: relative; height: 8px; background: var(--surface-3); border-radius: 5px; overflow: visible; margin-bottom: 8px; }
+  .pf-bar-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 5px; transition: width .3s ease; }
+  .pf-bar-fill.good { background: var(--good); }
+  .pf-bar-fill.warn { background: var(--warn); }
+  .pf-bar-fill.bad { background: var(--bad); }
+  .pf-bar-pace { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text-dim); border-radius: 1px; }
+  .pf-cat-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-faint); gap: 8px; }
+  .pf-pill { font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+  .pf-pill.good { background: var(--good-bg); color: var(--good); }
+  .pf-pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pf-pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .pf-cat-edit { position: absolute; top: 12px; right: 10px; background: none; border: none; color: var(--text-faint); font-size: 16px; padding: 6px; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .pf-cat-edit:active { color: var(--text); background: var(--surface-3); }
+  .pf-add-cat-card { display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--border); border-radius: 12px; color: var(--text-dim); font-size: 13px; font-weight: 600; min-height: 96px; background: transparent; }
+  .pf-add-cat-card:active { color: var(--text); border-color: var(--text-faint); }
+
+  /* ---------- Actions row ---------- */
+  .pf-actions { display: flex; gap: 10px; margin: 18px 0; flex-wrap: wrap; }
+  .pf-btn { border-radius: 10px; padding: 12px 18px; font-size: 14px; font-weight: 600; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; }
+  .pf-btn-primary { background: var(--accent); color: #06070D; }
+  .pf-btn-primary:active { background: #909CFF; }
+  .pf-btn-secondary { background: var(--surface); border-color: var(--border); color: var(--text); }
+  .pf-btn-secondary:active { border-color: var(--text-faint); background: var(--surface-2); }
+
+  /* ---------- Transactions ---------- */
+  .pf-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .pf-table-head { display: grid; grid-template-columns: 84px 1fr 120px 100px 36px; padding: 12px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); border-bottom: 1px solid var(--border); font-weight: 700; }
+  .pf-tx-row { display: grid; grid-template-columns: 84px 1fr 120px 100px 36px; padding: 13px 16px; align-items: center; font-size: 13px; border-bottom: 1px solid var(--border); gap: 6px; }
+  .pf-tx-row:last-child { border-bottom: none; }
+  .pf-tx-row:active { background: var(--surface-2); }
+  .pf-tx-date { font-family: var(--font-mono); color: var(--text-dim); font-size: 12px; }
+  .pf-tx-desc { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pf-tx-cat { font-size: 11px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pf-tx-amount { font-family: var(--font-mono); text-align: right; color: var(--text); font-weight: 600; }
+  .pf-tx-amount.income { color: var(--good); }
+  .pf-tx-del { background: none; border: none; color: var(--text-faint); font-size: 15px; text-align: center; width: 32px; height: 32px; border-radius: 8px; }
+  .pf-tx-del:active { color: var(--bad); background: var(--bad-bg); }
+  .pf-empty { padding: 40px 20px; text-align: center; color: var(--text-dim); font-size: 13px; }
+
+  /* ---------- Insights ---------- */
+  .pf-insights { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px; margin-top: 14px; }
+  .pf-insight-line { display: flex; gap: 10px; padding: 9px 0; font-size: 13px; border-bottom: 1px solid var(--border); align-items: flex-start; color: var(--text); }
+  .pf-insight-line:last-child { border-bottom: none; }
+  .pf-insight-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .pf-insight-dot.bad { background: var(--bad); }
+  .pf-insight-dot.warn { background: var(--warn); }
+  .pf-insight-dot.good { background: var(--good); }
+
+  /* ---------- Modal ---------- */
+  .pf-overlay { position: fixed; inset: 0; background: rgba(3,5,9,0.86); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .pf-modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 460px; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
+  .pf-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .pf-modal-head h3 { font-size: 17px; }
+  .pf-modal-close { background: var(--surface-2); border: none; color: var(--text-dim); font-size: 16px; width: 34px; height: 34px; border-radius: 9px; }
+  .pf-modal-close:active { color: var(--text); background: var(--surface-3); }
+
+  /* ---------- Form fields (bulletproof contrast, no native select) ---------- */
+  .pf-field { margin-bottom: 14px; }
+  .pf-field label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 7px; font-weight: 700; }
+  .pf-budget-row-head { display: flex; justify-content: space-between; align-items: center; }
+  .pf-budget-row-head label { margin-bottom: 7px; }
+  .pf-cat-remove { background: none; border: none; color: var(--text-faint); font-size: 11px; font-weight: 600; padding: 4px 0; margin-bottom: 7px; }
+  .pf-cat-remove:active { color: var(--bad); }
+  .pf-field input[type="text"],
+  .pf-field input[type="date"],
+  .pf-field textarea {
+    width: 100%; background: var(--surface-3) !important; border: 1.5px solid var(--border); border-radius: 9px;
+    padding: 12px 14px; color: var(--text) !important; font-family: var(--font-body); font-size: 16px; font-weight: 500;
+    caret-color: var(--accent); -webkit-text-fill-color: var(--text);
+  }
+  .pf-field input::placeholder { color: var(--text-faint) !important; opacity: 1; }
+  .pf-field input:focus { outline: none; border-color: var(--accent); background: var(--surface-2) !important; box-shadow: 0 0 0 3px var(--accent-bg); }
+  .pf-field input.pf-invalid { border-color: var(--bad) !important; box-shadow: 0 0 0 3px var(--bad-bg); }
+  .pf-field input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) brightness(1.4); cursor: pointer; }
+
+  /* custom dropdown, replaces native <select> entirely so no browser/OS theme can override it */
+  .pf-select { position: relative; }
+  .pf-select-btn {
+    width: 100%; background: var(--surface-3); border: 1.5px solid var(--border); border-radius: 9px;
+    padding: 12px 14px; color: var(--text); font-family: var(--font-body); font-size: 16px; font-weight: 500;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; min-height: 46px;
+  }
+  .pf-select-btn:focus, .pf-select-btn.open { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+  .pf-select-btn .chev { color: var(--text-faint); font-size: 11px; flex-shrink: 0; }
+  .pf-select-list {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 50;
+    background: var(--surface-3); border: 1.5px solid var(--border); border-radius: 10px;
+    max-height: 240px; overflow-y: auto; box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+  }
+  .pf-select-opt { padding: 12px 14px; font-size: 15px; color: var(--text); font-weight: 500; }
+  .pf-select-opt:active { background: var(--surface-2); }
+  .pf-select-opt.selected { color: var(--accent); font-weight: 700; background: var(--accent-bg); }
+
+  .pf-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pf-type-toggle { display: flex; gap: 6px; margin-bottom: 16px; background: var(--surface-2); padding: 4px; border-radius: 11px; }
+  .pf-type-btn { flex: 1; text-align: center; padding: 11px; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--text-faint); background: none; border: none; min-height: 44px; }
+  .pf-type-btn.active[data-type="expense"] { background: var(--bad-bg); color: var(--bad); }
+  .pf-type-btn.active[data-type="income"] { background: var(--good-bg); color: var(--good); }
+
+  .pf-modal-foot { display: flex; gap: 10px; margin-top: 6px; }
+  .pf-modal-foot .pf-btn { flex: 1; }
+  .pf-error-box { background: var(--bad-bg); border: 1px solid rgba(255,90,100,0.4); color: var(--bad); font-size: 13px; padding: 12px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 500; }
+  .pf-helper { color: var(--text-dim); font-size: 13px; margin: -4px 0 14px; }
+  .pf-photo-box { border: 1.5px dashed var(--border); border-radius: 14px; padding: 16px; text-align: center; color: var(--text-dim); }
+  .pf-photo-box input { display: none; }
+  .pf-photo-box img { display: block; max-width: 100%; max-height: 240px; margin: 12px auto 0; border-radius: 10px; }
+  .pf-bottom-nav { display: none; }
+  .pf-attachment { color: var(--accent); font-size: 11px; margin-left: 5px; }
+
+  @media (max-width: 720px) {
+    #pf-root { padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); font-size: 15px; }
+    .pf-title { font-size: 20px; }
+    .pf-topbar, .pf-topbar-right { align-items: stretch; }
+    .pf-topbar-right, .pf-month-nav { width: 100%; }
+    .pf-month-label { flex: 1; }
+    .pf-icon-btn { flex: 1; justify-content: center; }
+    .pf-table-head { display: none; }
+    .pf-tx-row { grid-template-columns: minmax(0, 1fr) auto 36px; padding: 13px 12px; }
+    .pf-tx-date { display: none; }
+    .pf-tx-cat { grid-column: 1 / 2; }
+    .pf-actions { flex-direction: column; }
+    .pf-actions .pf-btn { width: 100%; }
+    .pf-modal { border-radius: 16px 16px 0 0; max-height: 92dvh; }
+    .pf-overlay { align-items: flex-end; padding-left: 0; padding-right: 0; padding-bottom: 0; }
+    .pf-field-row { grid-template-columns: 1fr; }
+    #pf-root { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+    .pf-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .pf-actions .pf-btn:first-child { grid-column: 1 / -1; }
+    .pf-bottom-nav {
+      position: fixed; display: grid; grid-template-columns: repeat(4, 1fr); left: 0; right: 0; bottom: 0;
+      z-index: 900; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); gap: 4px;
+      background: rgba(11,14,20,.94); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+    }
+    .pf-nav-btn { border: 0; background: transparent; color: var(--text-dim); border-radius: 12px; min-height: 50px; font-size: 11px; font-weight: 700; }
+    .pf-nav-btn span { display: block; font-size: 19px; line-height: 20px; }
+    .pf-nav-btn:active { background: var(--surface-2); color: var(--text); }
+  }
+  @media (max-width: 380px) {
+    .pf-summary { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div id="pf-root">
+  <div class="pf-topbar">
+    <div>
+      <div class="pf-wordmark">Controle financeiro pessoal</div>
+      <div class="pf-title">Painel de gastos</div>
+    </div>
+    <div class="pf-topbar-right">
+      <div class="pf-month-nav">
+        <button id="pf-prev-month" aria-label="Mês anterior">‹</button>
+        <span class="pf-month-label" id="pf-month-label">—</span>
+        <button id="pf-next-month" aria-label="Próximo mês">›</button>
+      </div>
+      <button class="pf-icon-btn" id="pf-export-csv">Exportar CSV</button>
+      <button class="pf-icon-btn" id="pf-install-app" hidden>Instalar app</button>
+      <button class="pf-icon-btn" id="pf-open-budgets">Editar tetos</button>
+    </div>
+  </div>
+
+  <div id="pf-home-section">
+    <div class="pf-summary" id="pf-summary"></div>
+  </div>
+
+  <div class="pf-actions">
+    <button class="pf-btn pf-btn-primary" id="pf-open-add">+ Adicionar gasto ou entrada</button>
+    <button class="pf-btn pf-btn-secondary" id="pf-open-receipt">📷 Nota ou recibo</button>
+    <button class="pf-btn pf-btn-secondary" id="pf-open-import">Importar extrato</button>
+    <button class="pf-btn pf-btn-secondary" id="pf-open-backup">Backup completo</button>
+  </div>
+
+  <section id="pf-categories-section">
+    <div class="pf-section-head"><h2>Categorias</h2></div>
+    <div class="pf-cat-grid" id="pf-cat-grid"></div>
+  </section>
+
+  <section id="pf-transactions-section">
+    <div class="pf-section-head"><h2>Lançamentos do mês</h2></div>
+    <div class="pf-table-wrap">
+      <div class="pf-table-head"><div>Data</div><div>Descrição</div><div>Categoria</div><div style="text-align:right">Valor</div><div></div></div>
+      <div id="pf-tx-list"></div>
+    </div>
+  </section>
+
+  <div class="pf-section-head"><h2>Diagnóstico</h2></div>
+  <div class="pf-insights">
+    <div id="pf-insights-rule"></div>
+  </div>
+
+  <nav class="pf-bottom-nav" aria-label="Navegação principal">
+    <button class="pf-nav-btn" data-scroll-to="pf-home-section"><span>⌂</span>Resumo</button>
+    <button class="pf-nav-btn" data-scroll-to="pf-transactions-section"><span>≡</span>Lista</button>
+    <button class="pf-nav-btn" id="pf-nav-add"><span>＋</span>Novo</button>
+    <button class="pf-nav-btn" data-scroll-to="pf-categories-section"><span>◎</span>Tetos</button>
+  </nav>
+</div>
+
+<script>
+(function(){
+  const DEFAULT_CATEGORIES = ['Aluguel','Alimentação','Supérfluos','Gasolina','Lazer','Academia'];
+  const DELIVERY_KEYWORDS = ['ifood','rappi','uber eats','ubereats','99food'];
+  const CATEGORY_RULES = [
+    ['Alimentação', ['mercado','supermercado','padaria','restaurante','açougue']],
+    ['Gasolina', ['posto','shell','ipiranga','combustível','gasolina','etanol']],
+    ['Lazer', ['cinema','ingresso','show','viagem']],
+    ['Academia', ['academia','smart fit','gym']],
+    ['Supérfluos', ['shopping','roupa','amazon','shopee']],
+    ['Delivery', DELIVERY_KEYWORDS]
+  ];
+
+  const state = {
+    expenses: [],
+    budgets: {},
+    categories: [],
+    month: monthKey(new Date())
+  };
+
+  function monthKey(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+  function daysInMonth(y,m){ return new Date(y, m, 0).getDate(); }
+  function fmtBRL(n){ return (n||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+  function localDateKey(d){
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function parseAmount(str){
+    if (str === null || str === undefined) return NaN;
+    str = String(str).trim();
+    if (!str) return NaN;
+    if (str.includes(',') && str.includes('.')) {
+      str = str.replace(/\./g, '').replace(',', '.');
+    } else if (str.includes(',')) {
+      str = str.replace(',', '.');
+    }
+    if (!/^-?\d+(?:\.\d{1,2})?$/.test(str)) return NaN;
+    return Number(str);
+  }
+  function fmtMonthLabel(key){
+    const [y,m] = key.split('-').map(Number);
+    const d = new Date(y, m-1, 1);
+    return d.toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function guessCategory(text){
+    const normalized = String(text || '').toLowerCase();
+    const match = CATEGORY_RULES.find(([, words]) => words.some(word => normalized.includes(word)));
+    if (match && state.categories.includes(match[0])) return match[0];
+    if (match && match[0] === 'Delivery' && state.categories.includes('Alimentação')) return 'Alimentação';
+    return state.categories.includes('Outros') ? 'Outros' : state.categories[0];
+  }
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str || '';
+    return d.innerHTML;
+  }
+  function escapeAttr(str){
+    return String(str || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function closeAnyOpenOverlay(){
+    document.querySelectorAll('#pf-root > .pf-overlay').forEach(el => el.remove());
+    document.body.style.overflow = '';
+    closeOpenDropdown();
+  }
+  function mountOverlay(overlay){
+    closeAnyOpenOverlay();
+    document.getElementById('pf-root').appendChild(overlay);
+    document.body.style.overflow = 'hidden';
+    const firstField = overlay.querySelector('input, .pf-select-btn');
+    if (firstField) setTimeout(() => firstField.focus(), 60);
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAnyOpenOverlay();
+  });
+
+  // ---------- storage (localStorage: fully offline, no Claude environment needed) ----------
+  function loadState(){
+    try {
+      const raw = localStorage.getItem('pf_expenses');
+      const parsed = raw ? JSON.parse(raw) : [];
+      state.expenses = (Array.isArray(parsed) ? parsed : [])
+        .filter(e => e && typeof e === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') && Number.isFinite(Number(e.amount)) && Number(e.amount) > 0)
+        .map(e => ({ ...e, amount: Number(e.amount), type: e.type === 'income' ? 'income' : 'expense' }));
+    } catch(e){ state.expenses = []; }
+    try {
+      const raw = localStorage.getItem('pf_budgets');
+      const parsed = raw ? JSON.parse(raw) : {};
+      state.budgets = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch(e){ state.budgets = {}; }
+    try {
+      const raw = localStorage.getItem('pf_categories');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state.categories = Array.isArray(parsed) ? parsed.filter(c => typeof c === 'string' && c.trim()) : DEFAULT_CATEGORIES.slice();
+        if (state.categories.length === 0) state.categories = DEFAULT_CATEGORIES.slice();
+      } else {
+        state.categories = DEFAULT_CATEGORIES.slice();
+        const initialBudgets = {};
+        DEFAULT_CATEGORIES.forEach(c => initialBudgets[c] = 0);
+        state.budgets = initialBudgets;
+        saveCategories();
+        saveBudgets();
+      }
+    } catch(e){
+      state.categories = DEFAULT_CATEGORIES.slice();
+    }
+  }
+  function saveExpenses(){ try { localStorage.setItem('pf_expenses', JSON.stringify(state.expenses)); } catch(e){ console.error('storage error', e); } }
+  function saveBudgets(){ try { localStorage.setItem('pf_budgets', JSON.stringify(state.budgets)); } catch(e){ console.error('storage error', e); } }
+  function saveCategories(){ try { localStorage.setItem('pf_categories', JSON.stringify(state.categories)); } catch(e){ console.error('storage error', e); } }
+
+  // ---------- derived data ----------
+  function getMonthExpenses(monthKeyStr){
+    return state.expenses.filter(e => e.date && e.date.startsWith(monthKeyStr) && e.type !== 'income');
+  }
+  function getMonthIncome(monthKeyStr){
+    return state.expenses.filter(e => e.date && e.date.startsWith(monthKeyStr) && e.type === 'income');
+  }
+  function getMonthEntries(monthKeyStr){
+    return state.expenses.filter(e => e.date && e.date.startsWith(monthKeyStr));
+  }
+  function categoryTotals(monthKeyStr){
+    const totals = {};
+    state.categories.forEach(c => totals[c] = 0);
+    getMonthExpenses(monthKeyStr).forEach(e => { totals[e.category] = (totals[e.category] || 0) + e.amount; });
+    return totals;
+  }
+  function totalBudget(){
+    return state.categories.reduce((s,c) => s + (Number(state.budgets[c]) || 0), 0);
+  }
+
+  // ---------- custom dropdown component ----------
+  let pfOpenDropdown = null;
+  function closeOpenDropdown(){
+    if (pfOpenDropdown) {
+      pfOpenDropdown.list.hidden = true;
+      pfOpenDropdown.btn.classList.remove('open');
+      pfOpenDropdown = null;
+    }
+  }
+  document.addEventListener('click', (e) => {
+    if (pfOpenDropdown && !pfOpenDropdown.wrap.contains(e.target)) closeOpenDropdown();
+  });
+
+  function buildDropdown(options, selectedValue, onChange){
+    const wrap = document.createElement('div');
+    wrap.className = 'pf-select';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pf-select-btn';
+    btn.innerHTML = `<span class="pf-select-current"></span><span class="chev">▾</span>`;
+    const list = document.createElement('div');
+    list.className = 'pf-select-list';
+    list.hidden = true;
+
+    let currentValue = selectedValue;
+    function setLabel(){ btn.querySelector('.pf-select-current').textContent = currentValue; }
+    function renderOptions(){
+      list.innerHTML = '';
+      options.forEach(opt => {
+        const optEl = document.createElement('div');
+        optEl.className = 'pf-select-opt' + (opt === currentValue ? ' selected' : '');
+        optEl.textContent = opt;
+        optEl.onclick = () => {
+          currentValue = opt;
+          setLabel();
+          renderOptions();
+          closeOpenDropdown();
+          if (onChange) onChange(opt);
+        };
+        list.appendChild(optEl);
+      });
+    }
+    setLabel();
+    renderOptions();
+
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      if (pfOpenDropdown && pfOpenDropdown.wrap === wrap) { closeOpenDropdown(); return; }
+      closeOpenDropdown();
+      list.hidden = false;
+      btn.classList.add('open');
+      pfOpenDropdown = { wrap, btn, list };
+    };
+
+    wrap.appendChild(btn);
+    wrap.appendChild(list);
+    wrap.getValue = () => currentValue;
+    wrap.setValue = (v) => { currentValue = v; setLabel(); renderOptions(); };
+    return wrap;
+  }
+
+  // ---------- rendering ----------
+  function render(){
+    document.getElementById('pf-month-label').textContent = fmtMonthLabel(state.month);
+    renderSummary();
+    renderCategories();
+    renderTransactions();
+    renderInsights();
+  }
+
+  function renderSummary(){
+    const totals = categoryTotals(state.month);
+    const spent = Object.values(totals).reduce((a,b)=>a+b,0);
+    const income = getMonthIncome(state.month).reduce((s,e)=>s+e.amount,0);
+    const budget = totalBudget();
+    const saldoOrcamento = budget - spent;
+    const saldoReal = income - spent;
+    const [y,m] = state.month.split('-').map(Number);
+    const now = new Date();
+    const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth()+1);
+    const dim = daysInMonth(y,m);
+    const elapsed = isCurrentMonth ? now.getDate() : (state.month < monthKey(now) ? dim : 0);
+    const daysLeft = isCurrentMonth ? dim - elapsed : (state.month < monthKey(now) ? 0 : dim);
+
+    document.getElementById('pf-summary').innerHTML = `
+      <div class="pf-summary-card">
+        <div class="pf-summary-label">Entrou no mês</div>
+        <div class="pf-summary-value good">${fmtBRL(income)}</div>
+        <div class="pf-summary-sub">${getMonthIncome(state.month).length} entrada(s)</div>
+      </div>
+      <div class="pf-summary-card">
+        <div class="pf-summary-label">Gasto no mês</div>
+        <div class="pf-summary-value">${fmtBRL(spent)}</div>
+        <div class="pf-summary-sub">de ${fmtBRL(budget)} de teto</div>
+      </div>
+      <div class="pf-summary-card">
+        <div class="pf-summary-label">Saldo real</div>
+        <div class="pf-summary-value ${saldoReal < 0 ? 'bad' : 'good'}">${fmtBRL(saldoReal)}</div>
+        <div class="pf-summary-sub">${saldoReal < 0 ? 'gastou mais do que entrou' : 'entradas menos gastos'}</div>
+      </div>
+      <div class="pf-summary-card">
+        <div class="pf-summary-label">Saldo do orçamento</div>
+        <div class="pf-summary-value ${saldoOrcamento < 0 ? 'bad' : 'good'}">${fmtBRL(saldoOrcamento)}</div>
+        <div class="pf-summary-sub">${saldoOrcamento < 0 ? 'acima do teto definido' : 'ainda disponível no teto'}</div>
+      </div>
+      <div class="pf-summary-card">
+        <div class="pf-summary-label">${isCurrentMonth ? 'Dias restantes' : 'Status do mês'}</div>
+        <div class="pf-summary-value">${isCurrentMonth ? daysLeft : (state.month < monthKey(now) ? 'fechado' : 'futuro')}</div>
+        <div class="pf-summary-sub">${isCurrentMonth ? 'até o fim do mês' : ''}</div>
+      </div>
+    `;
+  }
+
+  function renderCategories(){
+    const totals = categoryTotals(state.month);
+    const [y,m] = state.month.split('-').map(Number);
+    const now = new Date();
+    const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth()+1);
+    const dim = daysInMonth(y,m);
+    const elapsed = isCurrentMonth ? now.getDate() : dim;
+
+    const grid = document.getElementById('pf-cat-grid');
+    grid.innerHTML = '';
+    const rows = state.categories.map(cat => {
+      const spent = totals[cat] || 0;
+      const budget = Number(state.budgets[cat]) || 0;
+      const ratio = budget > 0 ? spent / budget : (spent > 0 ? 1.2 : 0);
+      let status = 'good';
+      if (ratio >= 1) status = 'bad'; else if (ratio >= 0.75) status = 'warn';
+      return { cat, spent, budget, ratio, status };
+    });
+    const statusRank = { bad: 0, warn: 1, good: 2 };
+    rows.sort((a, b) => statusRank[a.status] - statusRank[b.status] || b.ratio - a.ratio);
+
+    rows.forEach(({ cat, spent, budget, ratio, status }) => {
+      const projection = (isCurrentMonth && elapsed > 0) ? (spent / elapsed) * dim : spent;
+      const paceOver = budget > 0 && projection > budget && spent < budget;
+      const paceLeft = budget > 0 ? Math.min(100, (elapsed/dim)*100) : 0;
+
+      const card = document.createElement('div');
+      card.className = 'pf-cat-card' + (status === 'bad' ? ' over' : '');
+      card.innerHTML = `
+        <button class="pf-cat-edit" data-edit-cat="${escapeAttr(cat)}" title="Editar teto" aria-label="Editar teto de ${escapeAttr(cat)}">⚙</button>
+        <div class="pf-cat-name">${escapeHtml(cat)}</div>
+        <div class="pf-cat-nums"><b>${fmtBRL(spent)}</b> / ${fmtBRL(budget)}</div>
+        <div class="pf-bar-track">
+          <div class="pf-bar-fill ${status}" style="width:${Math.min(100, ratio*100)}%"></div>
+          ${budget > 0 && isCurrentMonth ? `<div class="pf-bar-pace" style="left:${paceLeft}%" title="hoje"></div>` : ''}
+        </div>
+        <div class="pf-cat-foot">
+          <span class="pf-pill ${status}">${status === 'bad' ? 'acima do teto' : status === 'warn' ? 'atenção' : 'sob controle'}</span>
+          <span>${paceOver ? 'ritmo projeta ' + fmtBRL(projection) : ''}</span>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    const addCard = document.createElement('button');
+    addCard.className = 'pf-add-cat-card';
+    addCard.textContent = '+ Nova categoria';
+    addCard.onclick = addCategoryFlow;
+    grid.appendChild(addCard);
+
+    grid.querySelectorAll('[data-edit-cat]').forEach(btn => {
+      btn.onclick = () => openBudgetsModal(btn.dataset.editCat);
+    });
+  }
+
+  function renderTransactions(){
+    const list = document.getElementById('pf-tx-list');
+    const items = getMonthEntries(state.month).slice().sort((a,b) => b.date.localeCompare(a.date));
+    if (items.length === 0) {
+      list.innerHTML = `<div class="pf-empty">Nenhum lançamento neste mês ainda. Use o botão acima para adicionar um gasto ou uma entrada.</div>`;
+      return;
+    }
+    list.innerHTML = items.map(e => `
+      <div class="pf-tx-row">
+        <div class="pf-tx-date">${e.date.split('-').reverse().join('/')}</div>
+        <div class="pf-tx-desc">${escapeHtml(e.description)}${e.photo ? `<button class="pf-tx-del pf-attachment" data-photo="${e.id}" aria-label="Ver comprovante">📎</button>` : ''}</div>
+        <div class="pf-tx-cat">${e.type === 'income' ? 'Entrada' : escapeHtml(e.category)}</div>
+        <div class="pf-tx-amount ${e.type === 'income' ? 'income' : ''}">${e.type === 'income' ? '+' : ''}${fmtBRL(e.amount)}</div>
+        <button class="pf-tx-del" data-del="${e.id}" aria-label="Remover">✕</button>
+      </div>
+    `).join('');
+    list.querySelectorAll('[data-del]').forEach(btn => {
+      btn.onclick = () => {
+        if (btn.dataset.confirming !== '1') {
+          btn.dataset.confirming = '1';
+          btn.textContent = '✓';
+          btn.setAttribute('aria-label', 'Confirmar remoção');
+          setTimeout(() => {
+            if (btn.isConnected) {
+              btn.dataset.confirming = '0';
+              btn.textContent = '✕';
+              btn.setAttribute('aria-label', 'Remover');
+            }
+          }, 3000);
+          return;
+        }
+        state.expenses = state.expenses.filter(e => e.id !== btn.dataset.del);
+        saveExpenses();
+        render();
+      };
+    });
+    list.querySelectorAll('[data-photo]').forEach(btn => {
+      btn.onclick = () => {
+        const entry = state.expenses.find(e => e.id === btn.dataset.photo);
+        if (entry?.photo) openReceiptPreview(entry);
+      };
+    });
+  }
+
+  function renderInsights(){
+    const totals = categoryTotals(state.month);
+    const monthExpenses = getMonthExpenses(state.month);
+    const lines = [];
+
+    const overBudget = state.categories.filter(c => (Number(state.budgets[c])||0) > 0 && totals[c] > state.budgets[c]);
+    overBudget.sort((a,b) => (totals[b]-state.budgets[b]) - (totals[a]-state.budgets[a]));
+    overBudget.forEach(c => {
+      const diff = totals[c] - state.budgets[c];
+      lines.push({type:'bad', text: `${c} passou o teto em ${fmtBRL(diff)}.`});
+    });
+
+    const near = state.categories.filter(c => {
+      const b = Number(state.budgets[c])||0;
+      return b > 0 && totals[c] <= b && totals[c] >= b*0.85;
+    });
+    near.forEach(c => lines.push({type:'warn', text: `${c} já está em ${Math.round((totals[c]/state.budgets[c])*100)}% do teto.`}));
+
+    const deliveryTx = monthExpenses.filter(e => DELIVERY_KEYWORDS.some(k => (e.description||'').toLowerCase().includes(k)));
+    if (deliveryTx.length >= 3) {
+      const sum = deliveryTx.reduce((s,e)=>s+e.amount,0);
+      lines.push({type:'warn', text: `${deliveryTx.length} pedidos de delivery neste mês somando ${fmtBRL(sum)}. Reduzir a frequência é o ajuste com maior impacto rápido aqui.`});
+    }
+
+    const noBudget = state.categories.filter(c => !state.budgets[c]);
+    if (noBudget.length > 0) {
+      lines.push({type:'warn', text: `Sem teto definido para: ${noBudget.join(', ')}. Defina um valor para acompanhar de verdade.`});
+    }
+
+    if (lines.length === 0) {
+      lines.push({type:'good', text: 'Nenhum ponto crítico neste mês até agora — categorias dentro do teto.'});
+    }
+
+    document.getElementById('pf-insights-rule').innerHTML = lines.map(l => `
+      <div class="pf-insight-line"><div class="pf-insight-dot ${l.type}"></div><div>${l.text}</div></div>
+    `).join('');
+  }
+
+  // ---------- category / budget editing ----------
+  function addCategoryFlow(){
+    const overlay = document.createElement('div');
+    overlay.className = 'pf-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Nova categoria');
+    overlay.innerHTML = `
+      <div class="pf-modal">
+        <div class="pf-modal-head"><h3>Nova categoria</h3><button class="pf-modal-close">✕</button></div>
+        <div class="pf-field"><label>Nome</label><input type="text" id="pf-newcat-name" placeholder="Ex: Streaming, Pet, Educação..."></div>
+        <div class="pf-field"><label>Teto mensal (R$)</label><input type="text" id="pf-newcat-budget" inputmode="decimal" placeholder="0,00"></div>
+        <div class="pf-error-box" id="pf-newcat-error" style="display:none;"></div>
+        <div class="pf-modal-foot">
+          <button class="pf-btn pf-btn-primary" id="pf-newcat-save" style="width:100%;">Adicionar categoria</button>
+        </div>
+      </div>
+    `;
+    mountOverlay(overlay);
+    overlay.querySelector('.pf-modal-close').onclick = closeAnyOpenOverlay;
+    overlay.onclick = (e) => { if (e.target === overlay) closeAnyOpenOverlay(); };
+    overlay.querySelector('#pf-newcat-save').onclick = function(){
+      const saveBtn = this;
+      const errorBox = overlay.querySelector('#pf-newcat-error');
+      const name = overlay.querySelector('#pf-newcat-name').value.trim();
+      const budgetVal = parseAmount(overlay.querySelector('#pf-newcat-budget').value);
+      if (!name) {
+        errorBox.textContent = 'Dá um nome pra categoria antes de salvar.';
+        errorBox.style.display = 'block';
+        return;
+      }
+      if (state.categories.some(c => c.localeCompare(name, 'pt-BR', {sensitivity:'base'}) === 0)) {
+        errorBox.textContent = 'Já existe uma categoria com esse nome.';
+        errorBox.style.display = 'block';
+        return;
+      }
+      state.categories.push(name);
+      if (!isNaN(budgetVal) && budgetVal < 0) {
+        errorBox.textContent = 'O teto mensal não pode ser negativo.';
+        errorBox.style.display = 'block';
+        return;
+      }
+      state.budgets[name] = isNaN(budgetVal) ? 0 : budgetVal;
+      saveBtn.disabled = true;
+      saveCategories();
+      saveBudgets();
+      closeAnyOpenOverlay();
+      render();
+    };
+  }
+
+  function openBudgetsModal(focusCat){
+    const overlay = document.createElement('div');
+    overlay.className = 'pf-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Tetos mensais por categoria');
+    overlay.innerHTML = `
+      <div class="pf-modal">
+        <div class="pf-modal-head"><h3>Tetos mensais por categoria</h3><button class="pf-modal-close">✕</button></div>
+        <div id="pf-budget-fields"></div>
+        <div class="pf-modal-foot">
+          <button class="pf-btn pf-btn-primary" id="pf-save-budgets" style="width:100%;">Salvar</button>
+        </div>
+      </div>
+    `;
+    mountOverlay(overlay);
+    const fieldsWrap = overlay.querySelector('#pf-budget-fields');
+    function renderBudgetRows(){
+      fieldsWrap.innerHTML = '';
+      state.categories.forEach(c => {
+        const row = document.createElement('div');
+        row.className = 'pf-field';
+        row.innerHTML = `
+          <div class="pf-budget-row-head">
+            <label>${escapeHtml(c)}</label>
+            ${state.categories.length > 1 ? `<button type="button" class="pf-cat-remove" data-remove-cat="${escapeAttr(c)}">remover</button>` : ''}
+          </div>
+          <input type="text" inputmode="decimal" data-budget-cat="${escapeAttr(c)}" value="${(state.budgets[c] || 0).toString().replace('.',',')}">
+        `;
+        fieldsWrap.appendChild(row);
+      });
+      fieldsWrap.querySelectorAll('[data-remove-cat]').forEach(btn => {
+        btn.onclick = () => {
+          if (btn.dataset.confirming === '1') {
+            removeCategory(btn.dataset.removeCat);
+          } else {
+            fieldsWrap.querySelectorAll('[data-remove-cat]').forEach(b => { b.dataset.confirming = '0'; b.textContent = 'remover'; });
+            btn.dataset.confirming = '1';
+            btn.textContent = 'confirmar exclusão';
+          }
+        };
+      });
+    }
+    function removeCategory(name){
+      const affected = state.expenses.filter(e => e.category === name && e.type !== 'income').length;
+      if (affected > 0) {
+        if (!state.categories.includes('Outros')) {
+          state.categories.push('Outros');
+          state.budgets['Outros'] = state.budgets['Outros'] || 0;
+        }
+        state.expenses.forEach(e => { if (e.category === name) e.category = 'Outros'; });
+      }
+      state.categories = state.categories.filter(c => c !== name);
+      delete state.budgets[name];
+      saveCategories();
+      saveBudgets();
+      saveExpenses();
+      renderBudgetRows();
+      render();
+    }
+    renderBudgetRows();
+
+    overlay.querySelector('.pf-modal-close').onclick = closeAnyOpenOverlay;
+    overlay.onclick = (e) => { if (e.target === overlay) closeAnyOpenOverlay(); };
+    overlay.querySelector('#pf-save-budgets').onclick = function(){
+      const saveBtn = this;
+      overlay.querySelectorAll('[data-budget-cat]').forEach(input => {
+        const v = parseAmount(input.value);
+        state.budgets[input.dataset.budgetCat] = isNaN(v) ? 0 : Math.max(0, v);
+      });
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Salvando...';
+      saveBudgets();
+      closeAnyOpenOverlay();
+      render();
+    };
+    if (focusCat) {
+      setTimeout(() => {
+        const f = overlay.querySelector(`[data-budget-cat="${escapeAttr(focusCat)}"]`);
+        if (f) f.focus();
+      }, 60);
+    }
+  }
+
+  // ---------- add expense/income modal ----------
+  function openAddModal(pref = {}){
+    const overlay = document.createElement('div');
+    overlay.className = 'pf-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'pf-f-title');
+    const today = pref.date || localDateKey(new Date());
+    overlay.innerHTML = `
+      <div class="pf-modal">
+        <div class="pf-modal-head"><h3 id="pf-f-title">Adicionar gasto</h3><button class="pf-modal-close">✕</button></div>
+        <div class="pf-type-toggle">
+          <button type="button" class="pf-type-btn active" data-type="expense">Gasto</button>
+          <button type="button" class="pf-type-btn" data-type="income">Entrada</button>
+        </div>
+        <div class="pf-field-row">
+          <div class="pf-field"><label>Data</label><input type="date" id="pf-f-date" value="${today}"></div>
+          <div class="pf-field"><label>Valor (R$)</label><input type="text" id="pf-f-amount" inputmode="decimal" placeholder="0,00" value="${escapeAttr(pref.amount || '')}"></div>
+        </div>
+        <div class="pf-field"><label id="pf-f-desc-label">Descrição (opcional)</label><input type="text" id="pf-f-desc" placeholder="Ex: mercado, posto, academia..." value="${escapeAttr(pref.description || '')}"></div>
+        <div class="pf-field" id="pf-f-cat-wrap">
+          <label>Categoria</label>
+          <div id="pf-f-cat-mount"></div>
+        </div>
+        <div class="pf-error-box" id="pf-f-error" style="display:none;"></div>
+        <div class="pf-modal-foot">
+          <button class="pf-btn pf-btn-primary" id="pf-f-save" style="width:100%;">Salvar gasto</button>
+        </div>
+      </div>
+    `;
+    mountOverlay(overlay);
+    overlay.querySelector('.pf-modal-close').onclick = closeAnyOpenOverlay;
+    overlay.onclick = (e) => { if (e.target === overlay) closeAnyOpenOverlay(); };
+
+    const initialCategory = state.categories.includes(pref.category) ? pref.category : guessCategory(pref.description);
+    const catDropdown = buildDropdown(state.categories, initialCategory);
+    overlay.querySelector('#pf-f-cat-mount').appendChild(catDropdown);
+
+    ['pf-f-date', 'pf-f-amount', 'pf-f-desc'].forEach(id => {
+      overlay.querySelector('#' + id).addEventListener('input', (e) => {
+        e.target.classList.remove('pf-invalid');
+        overlay.querySelector('#pf-f-error').style.display = 'none';
+      });
+    });
+    overlay.querySelector('#pf-f-desc').addEventListener('input', e => {
+      if (entryType === 'expense') catDropdown.setValue(guessCategory(e.target.value));
+    });
+
+    let entryType = 'expense';
+    const typeBtns = overlay.querySelectorAll('.pf-type-btn');
+    typeBtns.forEach(btn => {
+      btn.onclick = () => {
+        entryType = btn.dataset.type;
+        typeBtns.forEach(b => b.classList.toggle('active', b === btn));
+        const isIncome = entryType === 'income';
+        overlay.querySelector('#pf-f-cat-wrap').style.display = isIncome ? 'none' : 'block';
+        overlay.querySelector('#pf-f-title').textContent = isIncome ? 'Adicionar entrada' : 'Adicionar gasto';
+        overlay.querySelector('#pf-f-desc-label').textContent = isIncome ? 'Origem (opcional)' : 'Descrição (opcional)';
+        overlay.querySelector('#pf-f-desc').placeholder = isIncome ? 'Ex: salário, freelance, reembolso...' : 'Ex: mercado, posto, academia...';
+        overlay.querySelector('#pf-f-save').textContent = isIncome ? 'Salvar entrada' : 'Salvar gasto';
+      };
+    });
+
+    overlay.querySelector('#pf-f-save').onclick = function(){
+      const saveBtn = this;
+      const errorBox = overlay.querySelector('#pf-f-error');
+      const dateEl = overlay.querySelector('#pf-f-date');
+      const amountEl = overlay.querySelector('#pf-f-amount');
+      const descEl = overlay.querySelector('#pf-f-desc');
+      [dateEl, amountEl, descEl].forEach(el => el.classList.remove('pf-invalid'));
+
+      const date = dateEl.value;
+      const amount = parseAmount(amountEl.value);
+      const category = entryType === 'income' ? 'Entrada' : catDropdown.getValue();
+      const description = descEl.value.trim() || category;
+
+      const missing = [];
+      if (!date) { missing.push('data'); dateEl.classList.add('pf-invalid'); }
+      if (!amount || isNaN(amount) || amount <= 0) { missing.push('valor'); amountEl.classList.add('pf-invalid'); }
+
+      if (missing.length > 0) {
+        errorBox.textContent = `Falta preencher: ${missing.join(', ')}.`;
+        errorBox.style.display = 'block';
+        (dateEl.classList.contains('pf-invalid') ? dateEl : amountEl).focus();
+        return;
+      }
+      errorBox.style.display = 'none';
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Salvando...';
+      state.expenses.push({
+        id: uid(), date, amount, description, category, type: entryType,
+        source: pref.source || 'manual', photo: pref.photo || '', note: pref.note || ''
+      });
+      saveExpenses();
+      closeAnyOpenOverlay();
+      state.month = date.slice(0,7);
+      render();
+    };
+  }
+
+  // ---------- receipts, statement import and full backup ----------
+  function readCompressedImage(file){
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type.startsWith('image/')) return reject(new Error('Escolha uma imagem válida.'));
+      if (file.size > 12 * 1024 * 1024) return reject(new Error('A imagem é grande demais. O limite é 12 MB.'));
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+      reader.onload = () => {
+        const image = new Image();
+        image.onerror = () => reject(new Error('Formato de imagem não reconhecido.'));
+        image.onload = () => {
+          const maxSide = 1280;
+          const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(image.width * scale));
+          canvas.height = Math.max(1, Math.round(image.height * scale));
+          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', .72));
+        };
+        image.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openReceiptFlow(){
+    const overlay = document.createElement('div');
+    overlay.className = 'pf-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Adicionar nota ou recibo');
+    overlay.innerHTML = `
+      <div class="pf-modal">
+        <div class="pf-modal-head"><h3>Nota ou recibo</h3><button class="pf-modal-close" aria-label="Fechar">✕</button></div>
+        <p class="pf-helper">A foto será comprimida antes de ser salva. Digite o texto principal para sugerirmos valor e categoria.</p>
+        <label class="pf-photo-box">
+          <b>📷 Tirar foto ou escolher imagem</b>
+          <input id="pf-receipt-file" type="file" accept="image/*" capture="environment">
+          <div id="pf-receipt-preview"></div>
+        </label>
+        <div class="pf-field"><label>Texto rápido</label><input id="pf-receipt-text" type="text" placeholder="Ex: Mercado Central 235,70"></div>
+        <div class="pf-error-box" id="pf-receipt-error" style="display:none;"></div>
+        <div class="pf-modal-foot">
+          <button class="pf-btn pf-btn-primary" id="pf-receipt-next">Continuar</button>
+        </div>
+      </div>`;
+    mountOverlay(overlay);
+    let photo = '';
+    const errorBox = overlay.querySelector('#pf-receipt-error');
+    overlay.querySelector('.pf-modal-close').onclick = closeAnyOpenOverlay;
+    overlay.onclick = e => { if (e.target === overlay) closeAnyOpenOverlay(); };
+    overlay.querySelector('#pf-receipt-file').onchange = async e => {
+      errorBox.style.display = 'none';
+      try {
+        photo = await readCompressedImage(e.target.files[0]);
+        overlay.querySelector('#pf-receipt-preview').innerHTML = `<img src="${photo}" alt="Prévia do comprovante">`;
+      } catch (error) {
+        photo = '';
+        errorBox.textContent = error.message;
+        errorBox.style.display = 'block';
+      }
+    };
+    overlay.querySelector('#pf-receipt-next').onclick = () => {
+      const text = overlay.querySelector('#pf-receipt-text').value.trim();
+      if (!photo && !text) {
+        errorBox.textContent = 'Adicione uma foto ou informe o texto do comprovante.';
+        errorBox.style.display = 'block';
+        return;
+      }
+      const matches = text.match(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+\.\d{2}/g);
+      const amount = matches?.length ? matches[matches.length - 1] : '';
+      const description = text.replace(amount, '').replace(/[-–—:;]+$/g, '').trim();
+      closeAnyOpenOverlay();
+      openAddModal({
+        amount,
+        description,
+        category: guessCategory(text),
+        photo,
+        note: text,
+        source: 'receipt'
+      });
+    };
+  }
+
+  function openReceiptPreview(entry){
+    const overlay = document.createElement('div');
+    overlay.className = 'pf-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Comprovante');
+    overlay.innerHTML = `
+      <div class="pf-modal">
+        <div class="pf-modal-head"><h3>${escapeHtml(entry.description)}</h3><button class="pf-modal-close" aria-label="Fechar">✕</button></div>
+        <div class="pf-photo-box"><img src="${escapeAttr(entry.photo)}" alt="Comprovante de ${escapeAttr(entry.description)}"></div>
+        ${entry.note ? `<p class="pf-helper" style="margin-top:14px">${escapeHtml(entry.note)}</p>` : ''}
+      </div>`;
+    mountOverlay(overlay);
+    overlay.querySelector('.pf-modal-close').onclick = closeAnyOpenOverlay;
+    overlay.onclick = e => { if (e.target === overlay) closeAnyOpenOverlay(); };
+  }
+
+  function openImportFlow(){
+    const overlay = document.createElement('div');
+    overlay.className = 'pf-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Importar extrato');
+    overlay.innerHTML = `
+      <div class="pf-modal">
+        <div class="pf-modal-head"><h3>Importar extrato</h3><button class="pf-modal-close" aria-label="Fechar">✕</button></div>
+        <p class="pf-helper">Cole uma linha por lançamento no formato <b>Data; Descrição; Valor</b>. Use valores negativos para gastos e positivos para entradas.</p>
+        <div class="pf-field"><label>Linhas do extrato</label><textarea id="pf-import-text" rows="8" style="width:100%;resize:vertical" placeholder="03/07/2026; Mercado; -235,70&#10;05/07/2026; Salário; 3500,00"></textarea></div>
+        <label style="display:flex;gap:9px;align-items:flex-start;color:var(--text-dim);font-size:13px;margin-bottom:14px">
+          <input id="pf-positive-income" type="checkbox" checked style="margin-top:3px">
+          Tratar valores positivos como entradas
+        </label>
+        <div class="pf-error-box" id="pf-import-result" style="display:none;"></div>
+        <div class="pf-modal-foot"><button class="pf-btn pf-btn-primary" id="pf-import-run">Importar</button></div>
+      </div>`;
+    mountOverlay(overlay);
+    overlay.querySelector('.pf-modal-close').onclick = closeAnyOpenOverlay;
+    overlay.onclick = e => { if (e.target === overlay) closeAnyOpenOverlay(); };
+    overlay.querySelector('#pf-import-run').onclick = () => {
+      const text = overlay.querySelector('#pf-import-text').value;
+      const positiveIsIncome = overlay.querySelector('#pf-positive-income').checked;
+      const imported = [];
+      text.split(/\r?\n/).forEach(line => {
+        const dateMatch = line.match(/\b(?:\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\b/);
+        const valueMatches = line.match(/-?\s*(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}|-?\s*(?:R\$\s*)?\d+(?:[.,]\d{2})/g);
+        if (!dateMatch || !valueMatches?.length) return;
+        const rawValue = valueMatches[valueMatches.length - 1];
+        const signed = parseAmount(rawValue.replace(/R\$\s*/i, '').replace(/\s/g, ''));
+        if (!Number.isFinite(signed) || signed === 0) return;
+        const isoDate = dateMatch[0].includes('/') ? dateMatch[0].split('/').reverse().join('-') : dateMatch[0];
+        const description = line
+          .replace(dateMatch[0], '')
+          .replace(rawValue, '')
+          .replace(/[";|\t]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim() || 'Extrato';
+        const type = signed < 0 ? 'expense' : (positiveIsIncome ? 'income' : 'expense');
+        imported.push({
+          id: uid(), date: isoDate, amount: Math.abs(signed), type,
+          description, category: type === 'income' ? 'Entrada' : guessCategory(description),
+          source: 'statement'
+        });
+      });
+      const result = overlay.querySelector('#pf-import-result');
+      if (!imported.length) {
+        result.textContent = 'Nenhuma linha válida encontrada. Confira o formato do exemplo.';
+        result.style.display = 'block';
+        return;
+      }
+      state.expenses.push(...imported);
+      state.month = imported[imported.length - 1].date.slice(0, 7);
+      saveExpenses();
+      closeAnyOpenOverlay();
+      render();
+    };
+  }
+
+  function downloadBlob(content, type, filename){
+    const url = URL.createObjectURL(new Blob([content], {type}));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function openBackupFlow(){
+    const overlay = document.createElement('div');
+    overlay.className = 'pf-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Backup completo');
+    overlay.innerHTML = `
+      <div class="pf-modal">
+        <div class="pf-modal-head"><h3>Backup completo</h3><button class="pf-modal-close" aria-label="Fechar">✕</button></div>
+        <p class="pf-helper">O backup JSON guarda lançamentos, categorias, tetos e comprovantes. Ele também aceita backup da versão Mathmatic.</p>
+        <div class="pf-actions" style="margin:0">
+          <button class="pf-btn pf-btn-primary" id="pf-backup-export">Baixar backup</button>
+          <label class="pf-btn pf-btn-secondary" style="cursor:pointer">
+            Restaurar backup
+            <input id="pf-backup-file" type="file" accept=".json,application/json" hidden>
+          </label>
+        </div>
+        <div class="pf-error-box" id="pf-backup-result" style="display:none;margin-top:12px"></div>
+      </div>`;
+    mountOverlay(overlay);
+    overlay.querySelector('.pf-modal-close').onclick = closeAnyOpenOverlay;
+    overlay.onclick = e => { if (e.target === overlay) closeAnyOpenOverlay(); };
+    overlay.querySelector('#pf-backup-export').onclick = () => {
+      const backup = {
+        app: 'Painel de Gastos', version: 2, exportedAt: new Date().toISOString(),
+        entries: state.expenses, categories: state.categories, budgets: state.budgets, month: state.month
+      };
+      downloadBlob(JSON.stringify(backup, null, 2), 'application/json', `backup-financeiro-${localDateKey(new Date())}.json`);
+    };
+    overlay.querySelector('#pf-backup-file').onchange = async e => {
+      const result = overlay.querySelector('#pf-backup-result');
+      try {
+        const parsed = JSON.parse(await e.target.files[0].text());
+        const entries = Array.isArray(parsed.entries) ? parsed.entries : parsed.expenses;
+        const categories = parsed.categories;
+        const budgets = parsed.budgets;
+        if (!Array.isArray(entries) || !Array.isArray(categories) || !budgets || typeof budgets !== 'object') {
+          throw new Error('Arquivo de backup incompatível.');
+        }
+        const cleanEntries = entries.filter(item =>
+          item && /^\d{4}-\d{2}-\d{2}$/.test(item.date || '') &&
+          Number.isFinite(Number(item.amount)) && Number(item.amount) > 0
+        ).map(item => ({
+          ...item,
+          id: item.id || uid(),
+          amount: Number(item.amount),
+          description: item.description || item.desc || item.category || 'Lançamento',
+          type: item.type === 'income' ? 'income' : 'expense'
+        }));
+        const cleanCategories = categories.filter(c => typeof c === 'string' && c.trim());
+        if (!cleanCategories.length) throw new Error('O backup não contém categorias válidas.');
+        state.expenses = cleanEntries;
+        state.categories = cleanCategories;
+        state.budgets = budgets;
+        state.month = /^\d{4}-\d{2}$/.test(parsed.month || '') ? parsed.month : monthKey(new Date());
+        saveExpenses(); saveCategories(); saveBudgets();
+        closeAnyOpenOverlay();
+        render();
+      } catch (error) {
+        result.textContent = error.message || 'Não foi possível restaurar este arquivo.';
+        result.style.display = 'block';
+      }
+    };
+  }
+
+  // ---------- export ----------
+  function exportCSV(){
+    const items = getMonthEntries(state.month).slice().sort((a,b) => a.date.localeCompare(b.date));
+    if (items.length === 0) return;
+    const header = ['Data','Tipo','Categoria','Descrição','Valor'];
+    const rows = items.map(e => [
+      e.date.split('-').reverse().join('/'),
+      e.type === 'income' ? 'Entrada' : 'Gasto',
+      e.category,
+      e.description || '',
+      e.amount.toFixed(2).replace('.', ',')
+    ]);
+    const csv = [header, ...rows]
+      .map(r => r.map(f => `"${String(f).replace(/"/g,'""')}"`).join(';'))
+      .join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gastos-${state.month}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ---------- wire up ----------
+  document.getElementById('pf-prev-month').onclick = () => {
+    const [y,m] = state.month.split('-').map(Number);
+    state.month = monthKey(new Date(y, m-2, 1));
+    render();
+  };
+  document.getElementById('pf-next-month').onclick = () => {
+    const [y,m] = state.month.split('-').map(Number);
+    state.month = monthKey(new Date(y, m, 1));
+    render();
+  };
+  document.getElementById('pf-open-add').onclick = openAddModal;
+  document.getElementById('pf-open-receipt').onclick = openReceiptFlow;
+  document.getElementById('pf-open-import').onclick = openImportFlow;
+  document.getElementById('pf-open-backup').onclick = openBackupFlow;
+  document.getElementById('pf-nav-add').onclick = openAddModal;
+  document.querySelectorAll('[data-scroll-to]').forEach(button => {
+    button.onclick = () => document.getElementById(button.dataset.scrollTo).scrollIntoView({behavior:'smooth', block:'start'});
+  });
+  document.getElementById('pf-open-budgets').onclick = () => openBudgetsModal();
+  document.getElementById('pf-export-csv').onclick = exportCSV;
+
+  let deferredInstallPrompt = null;
+  const installButton = document.getElementById('pf-install-app');
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+  });
+  installButton.onclick = async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+  };
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+  });
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+  }
+
+  loadState();
+  render();
+})();
+</script>
+</body>
+</html>

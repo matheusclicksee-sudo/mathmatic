@@ -1,0 +1,20 @@
+{
+  "name": "Painel de Gastos",
+  "short_name": "Gastos",
+  "description": "Controle financeiro pessoal, simples e offline.",
+  "lang": "pt-BR",
+  "start_url": "./painel-financeiro-celular.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icone-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

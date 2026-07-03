@@ -1,0 +1,34 @@
+PAINEL DE GASTOS — VERSÃO PARA CELULAR
+
+Arquivos do aplicativo:
+- painel-financeiro-celular.html
+- manifest.webmanifest
+- service-worker.js
+- icone-app.svg
+
+IMPORTANTE
+Para instalar como aplicativo e funcionar offline, estes quatro arquivos precisam
+ser publicados juntos em um endereço HTTPS. Abrir apenas o HTML diretamente pelo
+gerenciador de arquivos permite usar o painel, mas não ativa a instalação/offline.
+
+INSTALAÇÃO NO CELULAR
+1. Publique a pasta em um serviço com HTTPS.
+2. Abra o endereço no navegador do celular.
+3. Android/Chrome: toque em "Instalar app" quando o botão aparecer.
+4. iPhone/Safari: Compartilhar > Adicionar à Tela de Início.
+
+DADOS
+Os lançamentos ficam salvos somente no navegador do aparelho (localStorage).
+Limpar os dados do navegador apaga os lançamentos. Use "Exportar CSV" regularmente
+como cópia dos registros mensais e "Backup completo" para guardar todos os meses,
+categorias, tetos e comprovantes.
+
+RECURSOS DA VERSÃO COMBINADA
+- Cadastro de gastos e entradas com sugestão automática de categoria.
+- Foto de nota/recibo comprimida para ocupar menos espaço.
+- Importação de extrato por texto no formato Data; Descrição; Valor.
+- Valores negativos são gastos; positivos podem ser tratados como entradas.
+- Backup completo em JSON e restauração de backups.
+- Compatibilidade de restauração com o backup da versão Mathmatic.
+- Exportação mensal em CSV.
+- Navegação inferior para uso com uma mão no celular.
